@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Inventario | Categorías</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-50 p-4 md:p-8">
+    <div class="max-w-6xl mx-auto">
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-3xl font-bold text-slate-800 tracking-tight">📁 Gestión de Categorías</h1>
+            <a href="/dashboard.html" class="text-indigo-600 hover:underline"><i class="fas fa-home"></i> Dashboard</a>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-lg font-semibold mb-4 text-slate-700">Nueva Categoría</h2>
+                <form id="formCat" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1">Nombre</label>
+                        <input type="text" id="nom" class="w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1">Descripción</label>
+                        <textarea id="des" class="w-full p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none" rows="3"></textarea>
+                    </div>
+                    <button type="submit" id="btnGuardar" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-bold hover:bg-indigo-700 transition-colors">
+                        <i class="fas fa-save mr-2"></i> Guardar
+                    </button>
+                </form>
+            </div>
+
+            <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-4 bg-slate-50 border-b flex justify-between items-center">
+                    <span class="font-bold text-slate-700">Listado</span>
+                    <span id="totalBadge" class="bg-indigo-100 text-indigo-700 text-xs px-2 py-1 rounded-full font-bold">0</span>
+                </div>
+                <table class="w-full text-left">
+                    <thead class="bg-slate-50 text-slate-500 text-xs uppercase font-semibold">
+                        <tr>
+                            <th class="px-6 py-3">ID</th>
+                            <th class="px-6 py-3">Nombre</th>
+                            <th class="px-6 py-3">Descripción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lista" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function cargar() {
+            try {
+                const res = await fetch('/api/categorias');
+                const data = await res.json();
+                const tbody = document.getElementById('lista');
+                const badge = document.getElementById('totalBadge');
+
+                if (Array.isArray(data)) {
+                    badge.innerText = data.length;
+                    tbody.innerHTML = data.map(c => `
+                        <tr class="hover:bg-slate-50 transition-colors text-sm">
+                            <td class="px-6 py-4 text-indigo-600 font-mono font-bold">#${c.id_categoria}</td>
+                            <td class="px-6 py-4 font-semibold text-slate-700">${c.nombre}</td>
+                            <td class="px-6 py-4 text-slate-500">${c.descripcion || ''}</td>
+                        </tr>`).join('');
+                }
+            } catch (e) { console.error("Error al cargar", e); }
+        }
+
+        document.getElementById('formCat').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btnGuardar');
+            btn.disabled = true;
+            btn.innerText = "Guardando...";
+
+            const res = await fetch('/api/categorias', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    nombre: document.getElementById('nom').value,
+                    descripcion: document.getElementById('des').value
+                })
+            });
+
+            const r = await res.json();
+            if (r.success) {
+                alert("Guardado!");
+                e.target.reset();
+                await cargar();
+            } else { alert("Error: " + r.error); }
+
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-save mr-2"></i> Guardar';
+        });
+
+        window.onload = cargar;
+    </script>
+</body>
+</html>

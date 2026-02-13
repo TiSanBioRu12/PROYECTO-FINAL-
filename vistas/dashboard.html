@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>ERP Inventario | Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+  <style>
+    .menu-btn {
+      width: 100%;
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: all .2s ease;
+      font-weight: 500;
+    }
+    .menu-btn:hover {
+      background: #1e293b;
+      padding-left: 28px;
+    }
+    .menu-btn.active {
+      background: #1e293b;
+      border-left: 4px solid #3b82f6;
+    }
+    .menu-btn i {
+      font-size: 18px;
+      transition: transform .2s ease;
+    }
+    .menu-btn:hover i {
+      transform: scale(1.15);
+    }
+  </style>
+</head>
+
+<body class="bg-gray-100 font-sans">
+
+<div class="flex min-h-screen">
+
+  <!-- SIDEBAR -->
+  <aside class="w-64 bg-slate-900 text-gray-200 flex flex-col shadow-xl">
+    <div class="p-6 text-xl font-bold border-b border-slate-700 flex items-center gap-3">
+      <i class="fas fa-warehouse text-blue-500"></i> ERP Inventario
+    </div>
+
+    <nav class="flex-1 mt-4">
+
+      <!-- CATÁLOGOS -->
+      <div class="px-6 mb-2 text-xs text-gray-500 uppercase tracking-wider">
+        Catálogos
+      </div>
+
+      <button onclick="cargarVista('productos.html','Productos',this)" class="menu-btn">
+        <i class="fas fa-box-open text-blue-400"></i>
+        <span>Productos</span>
+      </button>
+
+      <button onclick="cargarVista('categorias.html','Categorías',this)" class="menu-btn">
+        <i class="fas fa-layer-group text-purple-400"></i>
+        <span>Categorías</span>
+      </button>
+
+      <button onclick="cargarVista('proveedores.html','Proveedores',this)" class="menu-btn">
+        <i class="fas fa-handshake text-amber-400"></i>
+        <span>Proveedores</span>
+      </button>
+
+      <button onclick="cargarVista('bodegas.html','Bodegas',this)" class="menu-btn">
+        <i class="fas fa-warehouse text-cyan-400"></i>
+        <span>Bodegas</span>
+      </button>
+
+      <!-- MOVIMIENTOS -->
+      <div class="px-6 mt-6 mb-2 text-xs text-gray-500 uppercase tracking-wider">
+        Movimientos
+      </div>
+
+      <button onclick="cargarVista('ingresos.html','Ingresos',this)" class="menu-btn">
+        <i class="fas fa-arrow-circle-down text-green-400"></i>
+        <span>Ingresos</span>
+      </button>
+
+      <button onclick="cargarVista('salidas.html','Salidas',this)" class="menu-btn">
+        <i class="fas fa-arrow-circle-up text-red-400"></i>
+        <span>Salidas</span>
+      </button>
+
+      <!-- CONTROL -->
+      <div class="px-6 mt-6 mb-2 text-xs text-gray-500 uppercase tracking-wider">
+        Control
+      </div>
+
+      <button onclick="cargarVista('ajustes.html','Ajustes de Stock',this)" class="menu-btn">
+        <i class="fas fa-sliders-h text-pink-400"></i>
+        <span>Ajustes</span>
+      </button>
+
+    </nav>
+
+    <button onclick="logout()" class="p-4 text-red-400 hover:bg-slate-800 flex items-center gap-3">
+      <i class="fas fa-power-off"></i> Cerrar sesión
+    </button>
+  </aside>
+
+  <!-- CONTENIDO -->
+  <div class="flex-1 flex flex-col">
+
+    <!-- HEADER -->
+    <header class="bg-white shadow px-6 py-4 flex justify-between items-center">
+      <h1 id="tituloVista" class="text-xl font-bold text-gray-700">
+        Dashboard
+      </h1>
+      <div class="flex items-center gap-2 text-gray-600">
+        <i class="fas fa-user-circle text-2xl"></i> admin
+      </div>
+    </header>
+
+    <!-- MAIN -->
+    <main class="flex-1 p-6">
+      <iframe
+        id="contenido"
+        class="w-full h-full rounded-xl shadow bg-white"
+        frameborder="0">
+      </iframe>
+    </main>
+
+  </div>
+</div>
+
+<script>
+// Busca esta función en tu HTML y cámbiala así:
+function cargarVista(vista, titulo, btn) {
+  // Quitamos el 'vistas/' porque Express ya está parado ahí
+  document.getElementById('contenido').src = vista
+  document.getElementById('tituloVista').innerText = titulo
+
+  document.querySelectorAll('.menu-btn')
+    .forEach(b => b.classList.remove('active'))
+
+  btn.classList.add('active')
+}
+
+window.onload = () => {
+  document.querySelector('.menu-btn').click()
+}
+
+function logout() {
+  window.location.href = 'index.html'
+}
+</script>
+
+</body>
+</html>

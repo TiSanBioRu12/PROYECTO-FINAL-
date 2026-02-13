@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Inventario - Bodegas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-gray-100 font-sans">
+
+<div class="container mx-auto p-6">
+    <header class="mb-8">
+        <h1 class="text-3xl font-bold text-gray-800">🏠 Gestión de Bodegas</h1>
+        <p class="text-gray-600">Control de centros de almacenamiento y ubicaciones físicas</p>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+        <!-- FORMULARIO -->
+        <div class="lg:col-span-1 bg-white p-6 rounded-lg shadow-md h-fit border-t-4 border-amber-500">
+            <h2 class="text-xl font-semibold mb-4 text-amber-600">Nueva Bodega</h2>
+            <form id="formBodega" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Nombre</label>
+                    <input type="text" name="nombre" required class="w-full border rounded p-2 focus:ring-2 focus:ring-amber-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Ubicación</label>
+                    <input type="text" name="ubicacion" class="w-full border rounded p-2 focus:ring-2 focus:ring-amber-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-1">Descripción</label>
+                    <textarea name="descripcion" rows="3" class="w-full border rounded p-2 focus:ring-2 focus:ring-amber-500 outline-none"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 rounded shadow transition">
+                    <i class="fas fa-save mr-2"></i> Guardar
+                </button>
+            </form>
+        </div>
+
+        <!-- TABLA -->
+        <div class="lg:col-span-2 bg-white rounded-lg shadow-md overflow-hidden border-t-4 border-gray-400">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-gray-50 border-b text-gray-400 text-xs font-bold uppercase">
+                        <th class="px-4 py-3 text-center w-16">ID</th>
+                        <th class="px-4 py-3">Información Bodega</th>
+                        <th class="px-4 py-3">Descripción</th>
+                        <th class="px-4 py-3 text-center">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="listaBodegas" class="divide-y divide-gray-100 text-gray-700">
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL STOCK (NO SE TOCA 👁️) -->
+<div id="modalStock" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl overflow-hidden">
+        <div class="bg-slate-800 p-4 flex justify-between items-center text-white">
+            <h3 class="font-bold uppercase tracking-widest text-sm" id="tituloModal">Contenido de Bodega</h3>
+            <button onclick="cerrarModal()" class="text-white hover:text-red-400 text-2xl">&times;</button>
+        </div>
+        <div class="p-6">
+            <div class="max-h-96 overflow-y-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b text-[10px] text-gray-400 uppercase font-bold">
+                            <th class="p-2">Producto</th>
+                            <th class="p-2 text-center">SKU</th>
+                            <th class="p-2 text-right">Stock Actual</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaStockInterno"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+
+let editandoId = null;
+
+// =====================
+// CARGAR BODEGAS
+// =====================
+async function cargarBodegas() {
+    const res = await fetch('/api/bodegas');
+    const bodegas = await res.json();
+    const tabla = document.getElementById('listaBodegas');
+    tabla.innerHTML = '';
+
+    bodegas.forEach(b => {
+        tabla.innerHTML += `
+            <tr class="hover:bg-gray-50 transition">
+                <td class="px-4 py-4 text-center text-sm font-mono text-gray-400">#${b.id_bodega}</td>
+                <td class="px-4 py-4">
+                    <div class="font-bold text-gray-800">${b.nombre}</div>
+                    <div class="text-xs text-gray-500">
+                        <i class="fas fa-map-marker-alt mr-1"></i>
+                        ${b.ubicacion || 'Sin ubicación'}
+                    </div>
+                </td>
+                <td class="px-4 py-4 text-sm text-gray-600">${b.descripcion || ''}</td>
+                <td class="px-4 py-4 text-center text-sm space-x-2">
+
+                    <!-- 👁️ VER STOCK ORIGINAL -->
+                    <button onclick="verStockBodega('${b.nombre}')"
+                        class="text-blue-500 hover:text-blue-700 font-bold px-2">
+                        <i class="fas fa-eye"></i> Ver Stock
+                    </button>
+
+                    <!-- ✏️ EDITAR -->
+                    <button onclick="editarBodega(${b.id_bodega})"
+                        class="text-amber-500 hover:text-amber-700">
+                        <i class="fas fa-edit"></i>
+                    </button>
+
+                    <!-- 🗑️ ELIMINAR -->
+                    <button onclick="eliminarBodega(${b.id_bodega})"
+                        class="text-red-400 hover:text-red-600">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+
+                </td>
+            </tr>`;
+    });
+}
+
+// =====================
+// EDITAR
+// =====================
+async function editarBodega(id) {
+    const res = await fetch(`/api/bodegas/${id}`);
+    const data = await res.json();
+
+    document.querySelector('[name="nombre"]').value = data.nombre;
+    document.querySelector('[name="ubicacion"]').value = data.ubicacion || '';
+    document.querySelector('[name="descripcion"]').value = data.descripcion || '';
+
+    editandoId = id;
+}
+
+// =====================
+// ELIMINAR
+// =====================
+async function eliminarBodega(id) {
+    if (!confirm("¿Seguro quieres eliminar esta bodega?")) return;
+
+    const res = await fetch(`/api/bodegas/${id}`, {
+        method: 'DELETE'
+    });
+
+    const result = await res.json();
+    if (result.success) cargarBodegas();
+}
+
+// =====================
+// CREAR O ACTUALIZAR
+// =====================
+document.getElementById('formBodega').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const formData = new FormData(e.target);
+    const data = Object.fromEntries(formData.entries());
+
+    if (editandoId) {
+        await fetch(`/api/bodegas/${editandoId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        editandoId = null;
+    } else {
+        await fetch('/api/bodegas', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+    }
+
+    e.target.reset();
+    cargarBodegas();
+});
+
+// =====================
+// MODAL STOCK (TU LÓGICA ORIGINAL)
+// =====================
+async function verStockBodega(nombreBodega) {
+    document.getElementById('tituloModal').innerText = `STOCK ACTUAL EN: ${nombreBodega}`;
+    const modal = document.getElementById('modalStock');
+    const lista = document.getElementById('listaStockInterno');
+
+    lista.innerHTML = '<tr><td colspan="3" class="p-4 text-center">Consultando stock...</td></tr>';
+    modal.classList.remove('hidden');
+
+    try {
+        const res = await fetch('/api/productos');
+        const productos = await res.json();
+
+        const filtrados = productos.filter(p =>
+            p.ubicacion_fisica && p.ubicacion_fisica.trim() === nombreBodega.trim()
+        );
+
+        if (filtrados.length === 0) {
+            lista.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-gray-400 italic">No hay productos en esta bodega</td></tr>';
+        } else {
+            lista.innerHTML = filtrados.map(p => `
+                <tr class="border-b hover:bg-gray-50 text-sm">
+                    <td class="p-2 font-semibold text-gray-700">${p.nombre}</td>
+                    <td class="p-2 text-center text-gray-400 text-xs font-mono">${p.sku_interno || '---'}</td>
+                    <td class="p-2 text-right font-black text-blue-600">${p.stock_actual}</td>
+                </tr>
+            `).join('');
+        }
+    } catch (error) {
+        lista.innerHTML = '<tr><td colspan="3" class="p-4 text-center text-red-500">Error al conectar con la base de datos</td></tr>';
+    }
+}
+
+function cerrarModal() {
+    document.getElementById('modalStock').classList.add('hidden');
+}
+
+window.onload = cargarBodegas;
+
+</script>
+
+</body>
+</html>
+:

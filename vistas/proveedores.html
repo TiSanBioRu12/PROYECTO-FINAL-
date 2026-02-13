@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Sistema de Inventario - Proveedores</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+
+<body class="bg-gray-100 font-sans">
+
+<div class="container mx-auto p-6">
+
+    <header class="mb-8 flex justify-between items-center">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-800">🤝 Gestión de Proveedores</h1>
+            <p class="text-gray-600">Administración de socios comerciales y contactos</p>
+        </div>
+        <a href="/" class="text-emerald-600 hover:text-emerald-800 font-bold">
+            <i class="fas fa-arrow-left"></i> Volver al Dashboard
+        </a>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+
+        <!-- FORMULARIO -->
+        <div class="lg:col-span-1 bg-white p-6 rounded-lg shadow-md h-fit border-t-4 border-emerald-500">
+            <h2 class="text-xl font-semibold mb-4 text-emerald-600">Nuevo Proveedor</h2>
+
+            <form id="formProveedor" class="space-y-3">
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase">Nombre / Razón Social</label>
+                    <input type="text" name="nombre" required
+                        class="w-full mt-1 p-2 border border-gray-300 rounded focus:ring-2 focus:ring-emerald-400 outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 uppercase">RUC</label>
+                        <input type="text" name="ruc"
+                            class="w-full mt-1 p-2 border border-gray-300 rounded focus:ring-2 focus:ring-emerald-400 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 uppercase">Teléfono</label>
+                        <input type="text" name="telefono"
+                            class="w-full mt-1 p-2 border border-gray-300 rounded focus:ring-2 focus:ring-emerald-400 outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase">Dirección</label>
+                    <input type="text" name="direccion"
+                        class="w-full mt-1 p-2 border border-gray-300 rounded focus:ring-2 focus:ring-emerald-400 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase">Email</label>
+                    <input type="email" name="email"
+                        class="w-full mt-1 p-2 border border-gray-300 rounded focus:ring-2 focus:ring-emerald-400 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 uppercase">Estado</label>
+                    <select name="estado"
+                        class="w-full mt-1 p-2 border border-gray-300 rounded focus:ring-2 focus:ring-emerald-400 outline-none bg-white">
+                        <option value="activo">Activo</option>
+                        <option value="inactivo">Inactivo</option>
+                    </select>
+                </div>
+
+                <button type="submit" id="btnGuardar"
+                    class="w-full bg-emerald-600 text-white py-2 rounded-md hover:bg-emerald-700 transition font-bold shadow-md mt-4">
+                    <i class="fas fa-user-plus mr-2"></i> Registrar Proveedor
+                </button>
+
+            </form>
+        </div>
+
+        <!-- TABLA -->
+        <div class="lg:col-span-3 bg-white p-6 rounded-lg shadow-md overflow-x-auto">
+            <table class="min-w-full table-auto border-collapse">
+                <thead class="bg-gray-50 border-b-2 border-emerald-100">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">ID</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">RUC / Nombre</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Contacto</th>
+                        <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Estado</th>
+                        <th class="px-4 py-3 text-center text-xs font-bold text-gray-600 uppercase">Acciones</th>
+                    </tr>
+                </thead>
+
+                <tbody id="tbodyProveedores" class="divide-y divide-gray-100"></tbody>
+
+            </table>
+        </div>
+
+    </div>
+</div>
+
+<script>
+
+async function cargarProveedores() {
+    try {
+        const res = await fetch('/api/proveedores');
+        const proveedores = await res.json();
+        const tbody = document.getElementById('tbodyProveedores');
+        tbody.innerHTML = '';
+
+        proveedores.forEach(p => {
+            tbody.innerHTML += `
+                <tr class="hover:bg-emerald-50 transition border-b">
+                    <td class="px-4 py-4 text-xs font-mono text-gray-400">#${p.id_proveedor}</td>
+                    <td class="px-4 py-4">
+                        <div class="text-sm font-bold text-gray-800">${p.nombre_empresa || 'Sin nombre'}</div>
+                        <div class="text-xs text-emerald-600 font-mono">RUC: ${p.ruc || 'N/A'}</div>
+                    </td>
+                    <td class="px-4 py-4">
+                        <div class="text-sm text-gray-700">${p.telefono || 'N/A'}</div>
+                        <div class="text-xs text-gray-500">${p.email || 'N/A'}</div>
+                    </td>
+                    <td class="px-4 py-4">
+                        <span class="px-2 py-1 text-[10px] font-bold uppercase rounded
+                        ${p.estado === 'activo' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'} border">
+                            ${p.estado}
+                        </span>
+                    </td>
+                    <td class="px-4 py-4 text-center">
+                        <div class="flex justify-center space-x-3">
+                            <button onclick="editarProveedor(${p.id_proveedor})"
+                                class="text-emerald-500 hover:text-emerald-700">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="eliminarProveedor(${p.id_proveedor})"
+                                class="text-red-400 hover:text-red-600">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>`;
+        });
+
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+async function eliminarProveedor(id) {
+    if (!confirm("¿Seguro que deseas eliminar este proveedor?")) return;
+
+    const res = await fetch(`/api/proveedores/${id}`, {
+        method: 'DELETE'
+    });
+
+    const result = await res.json();
+
+    if(result.success){
+        cargarProveedores();
+    } else {
+        alert("Error al eliminar");
+    }
+}
+
+async function editarProveedor(id) {
+    const res = await fetch(`/api/proveedores/${id}`);
+    const proveedor = await res.json();
+
+    document.querySelector('[name="nombre"]').value = proveedor.nombre_empresa || '';
+    document.querySelector('[name="ruc"]').value = proveedor.ruc || '';
+    document.querySelector('[name="telefono"]').value = proveedor.telefono || '';
+    document.querySelector('[name="direccion"]').value = proveedor.direccion || '';
+    document.querySelector('[name="email"]').value = proveedor.email || '';
+    document.querySelector('[name="estado"]').value = proveedor.estado || 'activo';
+
+    document.getElementById('formProveedor').dataset.editando = id;
+
+    document.getElementById('btnGuardar').innerHTML =
+        '<i class="fas fa-save mr-2"></i> Actualizar Proveedor';
+}
+
+document.getElementById('formProveedor').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const form = e.target;
+    const idEditando = form.dataset.editando;
+    const data = Object.fromEntries(new FormData(form).entries());
+
+    const url = idEditando ? `/api/proveedores/${idEditando}` : '/api/proveedores';
+    const method = idEditando ? 'PUT' : 'POST';
+
+    const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+    });
+
+    const result = await res.json();
+
+    if(result.success){
+        form.reset();
+        delete form.dataset.editando;
+        document.getElementById('btnGuardar').innerHTML =
+            '<i class="fas fa-user-plus mr-2"></i> Registrar Proveedor';
+        cargarProveedores();
+    } else {
+        alert("Error al guardar");
+    }
+});
+
+window.onload = cargarProveedores;
+
+</script>
+
+</body>
+</html>

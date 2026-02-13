@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Inventario - Ajustes</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-gray-100 font-sans">
+
+    <div class="container mx-auto p-6">
+        <header class="mb-8 flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-800">
+                    <i class="fas fa-boxes text-blue-600 mr-2"></i> Ajuste de Inventario
+                </h1>
+                <p class="text-gray-600">Gestión de entradas, salidas y correcciones de stock.</p>
+            </div>
+            <a href="/" class="text-blue-600 hover:text-blue-800 font-bold">
+                <i class="fas fa-arrow-left"></i> Volver al Dashboard
+            </a>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+            <div class="lg:col-span-1 bg-white p-6 rounded-lg shadow-md border-t-4 border-blue-500 h-fit">
+                <h2 class="text-xl font-semibold mb-4 text-gray-700">Nuevo Ajuste</h2>
+                <form id="formAjuste" class="space-y-4">
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700">Seleccionar Producto</label>
+                        <select name="id_producto" id="selectProducto" class="w-full mt-1 p-2 border rounded-md focus:ring-2 focus:ring-blue-400 bg-white outline-none" required>
+                            <option value="">Cargando productos...</option>
+                        </select>
+                        <p id="msgUbicacion" class="text-[10px] text-blue-500 mt-1 italic"></p>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700">Bodega / Ubicación</label>
+                        <select name="id_bodega" id="selectBodega" class="w-full mt-1 p-2 border rounded-md focus:ring-2 focus:ring-blue-400 bg-white outline-none" required>
+                            <option value="">Cargando bodegas...</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700">Tipo de Ajuste</label>
+                            <select name="tipo_ajuste" class="w-full mt-1 p-2 border rounded-md focus:ring-blue-400 outline-none">
+                                <option value="Entrada">Entrada (+)</option>
+                                <option value="Salida">Salida (-)</option>
+                                <option value="Corrección">Corrección (=)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700">Cantidad</label>
+                            <input type="number" step="0.01" name="cantidad" placeholder="0.00" class="w-full mt-1 p-2 border rounded-md focus:ring-blue-400 outline-none" required>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700">Fecha del Ajuste</label>
+                        <input type="datetime-local" id="fecha_ajuste" name="fecha_ajuste" class="w-full mt-1 p-2 border rounded-md focus:ring-blue-400 outline-none" required>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700">Motivo / Observación</label>
+                        <textarea name="motivo" rows="2" placeholder="Ej: Rotura, Venta rápida, etc." class="w-full mt-1 p-2 border rounded-md focus:ring-blue-400 outline-none"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700">Usuario Responsable</label>
+                        <input type="text" name="usuario_responsable" placeholder="Nombre del operador" class="w-full mt-1 p-2 border rounded-md focus:ring-blue-400 outline-none" required>
+                    </div>
+
+                    <button type="submit" id="btnGuardar" class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 transition font-bold shadow-md">
+                        <i class="fas fa-save mr-2"></i> Registrar Ajuste
+                    </button>
+                </form>
+            </div>
+
+            <div class="lg:col-span-2 bg-white p-6 rounded-lg shadow-md overflow-hidden">
+                <h2 class="text-xl font-semibold mb-4 text-gray-700">Historial de Ajustes Realizados</h2>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full table-auto">
+                        <thead class="bg-gray-50 text-gray-500 text-xs font-bold uppercase border-b">
+                            <tr>
+                                <th class="px-4 py-3 text-left">ID</th>
+                                <th class="px-4 py-3 text-left">Fecha</th>
+                                <th class="px-4 py-3 text-left">Producto</th>
+                                <th class="px-4 py-3 text-left">Tipo</th>
+                                <th class="px-4 py-3 text-left">Cant.</th>
+                                <th class="px-4 py-3 text-left">Usuario</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyAjustes" class="divide-y divide-gray-200 text-gray-700 text-sm">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // Fecha actual por defecto
+        document.getElementById('fecha_ajuste').value = new Date().toISOString().slice(0, 16);
+
+        let productosCache = [];
+
+        // 1. Cargar Opciones (Productos y Bodegas)
+        async function cargarOpciones() {
+            try {
+                // Cargar Bodegas
+                const resBod = await fetch('/api/bodegas');
+                const bodegas = await resBod.json();
+                const selectBod = document.getElementById('selectBodega');
+                selectBod.innerHTML = '<option value="">-- Seleccione Bodega --</option>';
+                bodegas.forEach(b => {
+                    selectBod.innerHTML += `<option value="${b.id_bodega}">${b.nombre}</option>`;
+                });
+
+                // Cargar Productos
+                const resProd = await fetch('/api/productos');
+                productosCache = await resProd.json();
+                const selectProd = document.getElementById('selectProducto');
+                selectProd.innerHTML = '<option value="">-- Seleccione Producto --</option>';
+                productosCache.forEach(p => {
+                    selectProd.innerHTML += `<option value="${p.id_producto}">${p.nombre}</option>`;
+                });
+
+            } catch (err) {
+                console.error("Error cargando opciones:", err);
+            }
+        }
+
+        // 2. Lógica de Autoselección de Bodega
+        document.getElementById('selectProducto').addEventListener('change', function() {
+            const idSeleccionado = this.value;
+            const producto = productosCache.find(p => p.id_producto == idSeleccionado);
+            const selectBodega = document.getElementById('selectBodega');
+            const msg = document.getElementById('msgUbicacion');
+
+            if (producto && producto.ubicacion_fisica) {
+                msg.innerText = `Ubicación registrada: ${producto.ubicacion_fisica}`;
+
+                // Buscar coincidencia en el select de bodegas
+                for (let i = 0; i < selectBodega.options.length; i++) {
+                    if (selectBodega.options[i].text.toLowerCase().trim() === producto.ubicacion_fisica.toLowerCase().trim()) {
+                        selectBodega.selectedIndex = i;
+                        break;
+                    }
+                }
+            } else {
+                msg.innerText = "";
+                selectBodega.value = "";
+            }
+        });
+
+        // 3. Cargar Historial
+        async function cargarHistorial() {
+            try {
+                const res = await fetch('/api/ajustes');
+                const ajustes = await res.json();
+                const tbody = document.getElementById('tbodyAjustes');
+                tbody.innerHTML = '';
+
+                ajustes.forEach(a => {
+                    let badgeColor = a.tipo_ajuste === 'Entrada' ? 'bg-green-100 text-green-700' :
+                                    (a.tipo_ajuste === 'Salida' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700');
+
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-gray-50 border-b">
+                            <td class="px-4 py-3 font-mono text-xs">#${a.id_ajuste}</td>
+                            <td class="px-4 py-3 text-xs">${new Date(a.fecha_ajuste).toLocaleString()}</td>
+                            <td class="px-4 py-3 font-bold">${a.nombre_producto || 'Cód: '+a.id_producto}</td>
+                            <td class="px-4 py-3">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeColor}">${a.tipo_ajuste}</span>
+                            </td>
+                            <td class="px-4 py-3 font-bold ${a.tipo_ajuste === 'Salida' ? 'text-red-500' : 'text-green-600'}">
+                                ${a.tipo_ajuste === 'Salida' ? '-' : '+'}${a.cantidad}
+                            </td>
+                            <td class="px-4 py-3 text-xs italic text-gray-500">${a.usuario_responsable}</td>
+                        </tr>`;
+                });
+            } catch (error) {
+                console.error("Error al cargar ajustes:", error);
+            }
+        }
+
+        // 4. Guardar Ajuste
+        document.getElementById('formAjuste').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btnGuardar');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Procesando...';
+
+            const data = Object.fromEntries(new FormData(e.target).entries());
+
+            try {
+                const res = await fetch('/api/ajustes', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await res.json();
+                if(result.success) {
+                    alert("✅ Movimiento de inventario registrado");
+                    e.target.reset();
+                    document.getElementById('fecha_ajuste').value = new Date().toISOString().slice(0, 16);
+                    document.getElementById('msgUbicacion').innerText = "";
+                    cargarHistorial();
+                } else {
+                    alert("❌ Error: " + result.error);
+                }
+            } catch (err) {
+                alert("🔥 Error de conexión");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-save mr-2"></i> Registrar Ajuste';
+            }
+        });
+
+        window.onload = () => {
+            cargarOpciones();
+            cargarHistorial();
+        };
+    </script>
+</body>
+</html>

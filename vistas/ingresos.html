@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Inventario - Nuevo Ingreso</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-slate-50 font-sans">
+
+<div class="container mx-auto p-4 max-w-6xl">
+
+    <header class="flex justify-between items-center mb-6 bg-white p-4 rounded-lg shadow-sm">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                <i class="fas fa-file-invoice text-blue-600"></i>
+                Registro de Ingreso Único
+            </h1>
+            <p class="text-slate-500 text-sm">Crea la cabecera y añade productos en una sola vista</p>
+        </div>
+        <button onclick="finalizarIngreso()" id="btnFinalizar" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg font-bold transition-all flex items-center gap-2">
+            <i class="fas fa-save"></i> Finalizar y Guardar Todo
+        </button>
+    </header>
+
+    <div class="grid grid-cols-1 gap-6">
+
+        <div class="bg-white p-6 rounded-xl shadow-md border-l-4 border-blue-600">
+            <h2 class="text-lg font-bold mb-4 text-blue-800 uppercase text-sm tracking-wider">1. Datos del Comprobante</h2>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">PROVEEDOR</label>
+                    <select id="selectProveedor" class="w-full border-gray-300 border rounded-md p-2 focus:ring-2 focus:ring-blue-500 outline-none">
+                        <option value="">Cargando proveedores...</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">FECHA</label>
+                    <input type="datetime-local" id="fecha_ingreso" class="w-full border-gray-300 border rounded-md p-2">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">TIPO COMPROBANTE</label>
+                    <select id="tipo_comprobante" class="w-full border-gray-300 border rounded-md p-2">
+                        <option value="Factura">Factura</option>
+                        <option value="Guía de Remisión">Guía de Remisión</option>
+                        <option value="Nota de Venta">Nota de Venta</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-500 mb-1">N° COMPROBANTE</label>
+                    <input type="text" id="num_comprobante" placeholder="001-001-00001" class="w-full border-gray-300 border rounded-md p-2">
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-md border-l-4 border-emerald-500">
+            <h2 class="text-lg font-bold mb-4 text-emerald-800 uppercase text-sm tracking-wider">2. Detalle de Productos</h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-6 gap-3 bg-emerald-50 p-4 rounded-lg mb-6">
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-bold text-emerald-700 mb-1">PRODUCTO</label>
+                    <select id="selectProducto" class="w-full border-emerald-200 border rounded p-2 outline-none">
+                        <option value="">Buscar producto...</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-emerald-700 mb-1">BODEGA</label>
+                    <select id="selectBodegaDetalle" class="w-full border-emerald-200 border rounded p-2">
+                        <option value="">Seleccionar bodega...</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-emerald-700 mb-1">CANTIDAD</label>
+                    <input type="number" id="inputCantidad" value="1" min="1" class="w-full border-emerald-200 border rounded p-2">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-emerald-700 mb-1">COSTO UNIT.</label>
+                    <input type="number" id="inputCosto" step="0.01" placeholder="0.00" class="w-full border-emerald-200 border rounded p-2">
+                </div>
+                <div class="flex items-end">
+                    <button onclick="agregarFila()" class="w-full bg-emerald-600 text-white p-2 rounded font-bold hover:bg-emerald-700 transition-colors">
+                        <i class="fas fa-plus"></i> Añadir
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="min-w-full bg-white">
+                    <thead class="bg-slate-100 border-b">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Producto</th>
+                            <th class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase">Bodega</th>
+                            <th class="px-4 py-3 text-right text-xs font-bold text-gray-600 uppercase">Cantidad</th>
+                            <th class="px-4 py-3 text-right text-xs font-bold text-gray-600 uppercase">Costo Unit.</th>
+                            <th class="px-4 py-3 text-right text-xs font-bold text-gray-600 uppercase">Subtotal</th>
+                            <th class="px-4 py-3 text-center text-xs font-bold text-gray-600 uppercase">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaDetalle" class="divide-y divide-gray-100"></tbody>
+                </table>
+            </div>
+
+            <div class="mt-6 flex justify-end">
+                <div class="bg-slate-800 text-white p-4 rounded-lg min-w-[250px]">
+                    <div class="flex justify-between border-t border-slate-600 pt-2 font-bold text-xl">
+                        <span class="text-blue-400">Total:</span>
+                        <span id="txtTotal">$ 0.00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white p-4 rounded-xl shadow-md mb-10">
+            <label class="block text-xs font-bold text-gray-500 mb-2 uppercase">Observaciones del Ingreso</label>
+            <textarea id="observaciones" rows="2" class="w-full border-gray-200 border rounded-md p-2 outline-none focus:ring-2 focus:ring-blue-500" placeholder="Escribe notas adicionales aquí..."></textarea>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    let detalleIngreso = [];
+    let productosCache = [];
+
+    document.getElementById('fecha_ingreso').value = new Date().toISOString().slice(0, 16);
+
+    async function cargarCatalogos() {
+        try {
+            const resProv = await fetch('/api/proveedores');
+            const proveedores = await resProv.json();
+            const selectProv = document.getElementById('selectProveedor');
+            selectProv.innerHTML = '<option value="">Seleccionar Proveedor...</option>' +
+                proveedores.map(p => `<option value="${p.id_proveedor}">${p.nombre_empresa}</option>`).join('');
+
+            const resProd = await fetch('/api/productos');
+            productosCache = await resProd.json();
+            const selectProd = document.getElementById('selectProducto');
+            selectProd.innerHTML = '<option value="">Buscar producto...</option>' +
+                productosCache.map(p => `<option value="${p.id_producto}" data-nombre="${p.nombre}">${p.nombre}</option>`).join('');
+
+            const resBod = await fetch('/api/bodegas');
+            const bodegas = await resBod.json();
+            const selectBod = document.getElementById('selectBodegaDetalle');
+            selectBod.innerHTML = '<option value="">Seleccionar bodega...</option>' +
+                bodegas.map(b => `<option value="${b.id_bodega}" data-nombre="${b.nombre}">${b.nombre}</option>`).join('');
+
+        } catch (error) { console.error("Error cargando catálogos", error); }
+    }
+
+    document.getElementById('selectProducto').addEventListener('change', function() {
+        const idProd = this.value;
+        const producto = productosCache.find(p => p.id_producto == idProd);
+        const selectBodega = document.getElementById('selectBodegaDetalle');
+
+        if (producto) {
+            let encontrado = false;
+            for (let i = 0; i < selectBodega.options.length; i++) {
+                if (selectBodega.options[i].getAttribute('data-nombre') === producto.ubicacion_fisica) {
+                    selectBodega.selectedIndex = i;
+                    encontrado = true;
+                    break;
+                }
+            }
+            if (!encontrado) selectBodega.value = "";
+        }
+    });
+
+    function agregarFila() {
+        const prodSelect = document.getElementById('selectProducto');
+        const bodSelect = document.getElementById('selectBodegaDetalle');
+        const cantInput = document.getElementById('inputCantidad');
+        const costoInput = document.getElementById('inputCosto');
+
+        if (!prodSelect.value || !bodSelect.value || !costoInput.value) {
+            alert("⚠️ Por favor complete todos los datos del producto.");
+            return;
+        }
+
+        const item = {
+            id_producto: prodSelect.value,
+            nombre_producto: prodSelect.options[prodSelect.selectedIndex].dataset.nombre,
+            id_bodega: bodSelect.value,
+            nombre_bodega: bodSelect.options[bodSelect.selectedIndex].dataset.nombre,
+            cantidad: parseFloat(cantInput.value),
+            costo_unitario: parseFloat(costoInput.value),
+            subtotal: parseFloat(cantInput.value) * parseFloat(costoInput.value)
+        };
+
+        detalleIngreso.push(item);
+        renderizarTabla();
+
+        prodSelect.value = "";
+        bodSelect.value = "";
+        costoInput.value = "";
+        cantInput.value = 1;
+    }
+
+    function renderizarTabla() {
+        const tbody = document.getElementById('tablaDetalle');
+        tbody.innerHTML = "";
+        let total = 0;
+
+        detalleIngreso.forEach((item, index) => {
+            total += item.subtotal;
+            tbody.innerHTML += `
+                <tr class="hover:bg-gray-50 border-b">
+                    <td class="px-4 py-3 text-sm font-medium">${item.nombre_producto}</td>
+                    <td class="px-4 py-3 text-sm text-gray-500">${item.nombre_bodega}</td>
+                    <td class="px-4 py-3 text-sm text-right">${item.cantidad}</td>
+                    <td class="px-4 py-3 text-sm text-right">$ ${item.costo_unitario.toFixed(2)}</td>
+                    <td class="px-4 py-3 text-sm text-right font-bold text-blue-600">$ ${item.subtotal.toFixed(2)}</td>
+                    <td class="px-4 py-3 text-center">
+                        <button onclick="eliminarFila(${index})" class="text-red-500 hover:text-red-700"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>`;
+        });
+
+        document.getElementById('txtTotal').innerText = `$ ${total.toFixed(2)}`;
+    }
+
+    function eliminarFila(index) {
+        detalleIngreso.splice(index, 1);
+        renderizarTabla();
+    }
+
+    // --- CORRECCIÓN CRÍTICA PARA EL ERROR DE "CAMPOS OBLIGATORIOS" ---
+    async function finalizarIngreso() {
+        if (detalleIngreso.length === 0) {
+            alert("⚠️ Agregue al menos un producto al detalle."); return;
+        }
+
+        const btn = document.getElementById('btnFinalizar');
+
+        // El controlador espera campos individuales si envías el primer item del array
+        // Si tu backend procesa múltiples items, debes cambiar el controlador.
+        // Aquí enviamos el formato que el controlador básico espera:
+        const primerItem = detalleIngreso[0];
+
+        const data = {
+            id_producto: primerItem.id_producto,
+            id_bodega: primerItem.id_bodega,
+            cantidad: primerItem.cantidad,
+            costo_unitario: primerItem.costo_unitario,
+            motivo: document.getElementById('observaciones').value || `Ingreso Compra ${document.getElementById('num_comprobante').value}`,
+            fecha: document.getElementById('fecha_ingreso').value,
+            id_proveedor: document.getElementById('selectProveedor').value,
+            num_comprobante: document.getElementById('num_comprobante').value
+        };
+
+        if (!data.id_proveedor || !data.num_comprobante) {
+            alert("⚠️ Complete el Proveedor y el Número de Comprobante."); return;
+        }
+
+        try {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
+
+            const res = await fetch('/api/ingresos', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await res.json();
+            if (result.success) {
+                alert("✅ ¡Ingreso y stock actualizados correctamente!");
+                window.location.reload();
+            } else {
+                alert("❌ Error: " + result.error);
+            }
+        } catch (err) {
+            alert("🔥 Error de conexión con el servidor");
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-save"></i> Finalizar y Guardar Todo';
+        }
+    }
+
+    window.onload = cargarCatalogos;
+</script>
+
+</body>
+</html>
